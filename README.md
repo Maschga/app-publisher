@@ -4,7 +4,7 @@ Builds a branded Android App Bundle from a pinned [evcc app](https://github.com/
 
 ## Setup
 
-1. Push this repository to a private GitHub repo.
+1. Host this repository on GitHub with public visibility. Do not commit tokens or signing credentials.
 2. In the Expo organization that owns the project, open **Access tokens → Create robot**. Give the robot the **Developer** role and create an access token for it. In GitHub, save that token under **Settings → Secrets and variables → Actions → New repository secret** as `EXPO_TOKEN`.
 3. Configure Android signing credentials in EAS (use the existing upload key for an app already in Play).
 4. Run **Actions → Android release build → Run workflow** on `main`. Follow the job log for the EAS build link and `.aab`.

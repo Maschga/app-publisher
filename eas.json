@@ -31,6 +31,8 @@
         "EVCC_APP_CUSTOM_ONBOARDING_ICON": "../custom-assets/icon-trans-light.svg",
         "EVCC_APP_CUSTOM_THEME_PRIMARY_LIGHT": "#7aae00",
         "EVCC_APP_CUSTOM_THEME_PRIMARY_DARK": "#97d700",
+        "EVCC_APP_CUSTOM_THEME_BACKGROUND_LIGHT": "#ffffff",
+        "EVCC_APP_CUSTOM_THEME_BACKGROUND_DARK": "#171917",
         "EXPO_NO_DOTENV": "1"
       }
     }
