@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: evcc-io/app
-          ref: 33d9e2c51942f30d094d7670125333e2a0137d83 # evcc-io/app PR #366
+          ref: 0862ebe2e90785b3a49122e4b61ab2abfd122d0f # evcc-io/app PR #366
           path: app
           persist-credentials: false
 
