@@ -1,18 +1,30 @@
 # EnergyHub21 App Publisher
 
-Builds a branded Android App Bundle from a pinned [evcc app](https://github.com/evcc-io/app) revision. GitHub Actions queues the build on Expo EAS; it does not publish to Google Play.
+This repository builds EnergyHub21, a branded Android app based on the [evcc app](https://github.com/evcc-io/app). Fork it to build your own branded Android App Bundle (`.aab`) without maintaining a fork of the evcc app itself.
 
-## Setup
+## Configure your fork
 
-1. Host this repository on GitHub with public visibility. Do not commit tokens or signing credentials.
-2. In the Expo organization that owns the project, open **Access tokens → Create robot**. Give the robot the **Developer** role and create an access token for it. In GitHub, save that token under **Settings → Secrets and variables → Actions → New repository secret** as `EXPO_TOKEN`.
-3. Configure Android signing credentials in EAS (use the existing upload key for an app already in Play).
-4. Run **Actions → Android release build → Run workflow** on `main`. Follow the job log for the EAS build link and `.aab`.
+1. **Fork this repository on GitHub.**
+2. **Set your app and Expo project identity.** Create or select an EAS project in your own Expo account or organization. In [`eas.json`](eas.json), replace the EnergyHub21 values under `build.production.env`:
 
-For the first test, the workflow pins the commit from [evcc app PR #366](https://github.com/evcc-io/app/pull/366). No `EVCC_APP_REF` variable is needed. Once an upstream release includes the white-label changes, replace the pinned ref in `.github/workflows/build.yml` with that release's commit SHA.
+   | Variable | Value for your fork |
+   | --- | --- |
+   | `EVCC_APP_CUSTOM_NAME` | App name shown to users |
+   | `EVCC_APP_CUSTOM_EXPO_OWNER` | Expo account or organization that owns the project |
+   | `EVCC_APP_CUSTOM_EXPO_SLUG` | Slug of that Expo project |
+   | `EVCC_APP_CUSTOM_EAS_PROJECT_ID` | Project ID (UUID) from that project's settings |
+   | `EVCC_APP_CUSTOM_ANDROID_PACKAGE` | Your Android application ID, such as `com.example.charging`; for an existing Play app, use its exact package name |
 
-Keep `build.production.node` in `eas.json` aligned with `.node-version` at the pinned evcc app revision so GitHub Actions and the EAS worker use the same Node.js and bundled npm versions.
+3. **Replace the branding.** Add your own icons, splash images, onboarding SVG, favicon, and fonts to [`custom-assets/`](custom-assets/). Update their paths in `build.production.env` or remove overrides you don't need to use the evcc defaults. Paths start with `../custom-assets/` because the workflow runs Expo from the `app/` checkout next to that directory. Use `#RRGGBB` values for colors. Splash and native screen backgrounds are separate settings; set them to the same color per mode if you want them to match. This only changes app branding, not the evcc web UI served by your instance.
+4. **Give GitHub Actions access to your Expo project.** In the Expo organization that owns the project, create a robot with the **Developer** role and generate an access token. In your GitHub fork, add it as a repository secret named `EXPO_TOKEN` under **Settings → Secrets and variables → Actions → New repository secret**. Secrets are not copied when you fork a repository.
+5. **Set up Android signing in EAS.** Configure a [keystore](https://docs.expo.dev/app-signing/managed-credentials/) for your project and application ID before running the non-interactive workflow. For an existing Google Play app, use its current upload key.
 
-Branding, Expo/EAS project details, and Android package name are in `eas.json`; artwork is in `custom-assets/`. Update these when configuring another app. iOS builds are disabled; the Apple Team ID in `eas.json` is only needed if enabling iOS.
+## Build Android
+
+Push the configuration to the default branch of your fork. Open **Actions → Android release build → Run workflow**, then follow the EAS build link in the job log. Download the signed `.aab` from EAS once the build succeeds. The GitHub job only queues the build; it does not upload it to Google Play. The workflow does not build iOS, so the iOS bundle identifier and Apple Team ID are not needed for this setup.
+
+## Update the evcc app version
+
+You can keep the existing app revision for your first build. To upgrade, change `ref` in the **Check out evcc app** step of [`.github/workflows/build.yml`](.github/workflows/build.yml) to the full commit SHA of an `evcc-io/app` revision that supports the overrides in your profile. Keep `build.production.node` in `eas.json` aligned with `.node-version` at that revision.
 
 MIT applies to the publisher configuration and documentation, not the EnergyHub21 artwork. Roboto fonts retain their [own license](custom-assets/fonts/LICENSE).
