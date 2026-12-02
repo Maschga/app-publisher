@@ -37,4 +37,4 @@ jobs:
           EAS_NO_VCS: '1'
           EAS_PROJECT_ROOT: ${{ github.workspace }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli@27.11.0 build --platform android --profile production --non-interactive --no-wait
+        run: npx --yes eas-cli@27.11.0 build --platform android --profile production --non-interactive --no-wait # add --auto-submit
