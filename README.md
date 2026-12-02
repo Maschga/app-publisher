@@ -25,7 +25,7 @@ Push the configuration to the default branch of your fork. Open **Actions → An
 
 ## Generate the Android store screenshot
 
-Once `feat/android-store-screenshot` is published in `evcc-io/app`, open **Actions → Android store screenshot → Run workflow**. Download the `android-store-screenshot` artifact from the completed run. This generates one 1080 × 1920 PNG from the default evcc app, without your publisher branding, EAS, signing credentials or a Google Play upload. The Android emulator runs on GitHub's runner.
+Open **Actions → Android store screenshot → Run workflow**. Download `android-store-screenshot-phone-5` and `android-store-screenshot-tablet-7` from the completed run. The workflow generates screenshots of the default evcc app without publisher branding, EAS, signing credentials or a Google Play upload. The Android emulators run on GitHub's runners.
 
 ## Update the evcc app version
 
