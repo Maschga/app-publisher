@@ -23,6 +23,10 @@ This repository builds EnergyHub21, a branded Android app based on the [evcc app
 
 Push the configuration to the default branch of your fork. Open **Actions → Android release build → Run workflow**, then follow the EAS build link in the job log. Download the signed `.aab` from EAS once the build succeeds. The GitHub job only queues the build; it does not upload it to Google Play. The workflow does not build iOS, so the iOS bundle identifier and Apple Team ID are not needed for this setup.
 
+## Generate the Android store screenshot
+
+Once `feat/android-store-screenshot` is published in `evcc-io/app`, open **Actions → Android store screenshot → Run workflow**. Download the `android-store-screenshot` artifact from the completed run. This generates one 1080 × 1920 PNG from the default evcc app, without your publisher branding, EAS, signing credentials or a Google Play upload. The Android emulator runs on GitHub's runner.
+
 ## Update the evcc app version
 
 You can keep the existing app revision for your first build. To upgrade, change `ref` in the **Check out evcc app** step of [`.github/workflows/build.yml`](.github/workflows/build.yml) to the full commit SHA of an `evcc-io/app` revision that supports the overrides in your profile. Keep `build.production.node` in `eas.json` aligned with `.node-version` at that revision.

@@ -1,0 +1,11 @@
+name: Android store screenshot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshot:
+    uses: evcc-io/app/.github/workflows/screenshots.yml@feat/android-store-screenshot
