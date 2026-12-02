@@ -15,7 +15,7 @@ This repository builds EnergyHub21, a branded Android app based on the [evcc app
    | `EVCC_APP_CUSTOM_EAS_PROJECT_ID` | Project ID (UUID) from that project's settings |
    | `EVCC_APP_CUSTOM_ANDROID_PACKAGE` | Your Android application ID, such as `com.example.charging`; for an existing Play app, use its exact package name |
 
-3. **Replace the branding.** Add your own icons, splash images, onboarding SVG, favicon, and fonts to [`custom-assets/`](custom-assets/). Update their paths in `build.production.env` or remove overrides you don't need to use the evcc defaults. Paths start with `../custom-assets/` because the workflow runs Expo from the `app/` checkout next to that directory. Set `EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_LIGHT` and `EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_DARK` to `#RRGGBB` values to change only the launch screen background. The native screens shown after launch keep their evcc backgrounds. Branding does not change the evcc web UI served by your instance.
+3. **Replace the app branding.** Add your own icons, splash images, onboarding SVG, favicon, and fonts to [`custom-assets/app/`](custom-assets/app/). Update their paths in `build.production.env` or remove overrides you don't need to use the evcc defaults. Paths start with `../custom-assets/app/` because Expo runs from the separate `app/` checkout. Set `EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_LIGHT` and `EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_DARK` to `#RRGGBB` values to change the app's launch screen background. This app branding does not change the evcc web UI.
 4. **Give GitHub Actions access to your Expo project.** In the Expo organization that owns the project, create a robot with the **Developer** role and generate an access token. In your GitHub fork, add it as a repository secret named `EXPO_TOKEN` under **Settings → Secrets and variables → Actions → New repository secret**. Secrets are not copied when you fork a repository.
 5. **Set up Android signing in EAS.** Configure a [keystore](https://docs.expo.dev/app-signing/managed-credentials/) for your project and application ID before running the non-interactive workflow. For an existing Google Play app, use its current upload key.
 
@@ -25,11 +25,14 @@ Push the configuration to the default branch of your fork. Open **Actions → An
 
 ## Generate the Android store screenshot
 
-Open **Actions → Android store screenshot → Run workflow**. The workflow builds the branded app on GitHub's runners using the same `EVCC_APP_CUSTOM_*` settings in `eas.json` (`build.production.env`) and the same `custom-assets/` as the release build.
+Open **Actions → Android store screenshot → Run workflow**. The workflow builds the branded app using the same `EVCC_APP_CUSTOM_*` settings and `custom-assets/app/` as the release build. If [`custom-assets/evcc/start-evcc.sh`](custom-assets/evcc/start-evcc.sh) exists, the screenshot job sources its environment variables and starts an isolated evcc instance with demo data. Edit this file and the CSS and logos next to it to style the server's web UI. The job does not seed charging sessions or energy history; populated charts in the isolated instance depend on the installed evcc release's demo mode. Without `start-evcc.sh`, screenshots use `demo.evcc.io`.
+
+Appshots uses `EVCC_APP_CUSTOM_THEME_PRIMARY_LIGHT` as the light layout background with dark text. Dark layouts use `EVCC_APP_CUSTOM_THEME_PRIMARY_DARK` for the title, white for the subtitle, and `EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_DARK` for the background if set. Without a custom primary color for a mode, that layout keeps the evcc colors.
+
 Download `android-store-screenshot-phone-5`, `android-store-screenshot-tablet-7`, and `android-store-screenshot-tablet-10` from the completed run.
 
 ## Update the evcc app version
 
 You can keep the existing app revision for your first build. To upgrade, change `ref` in the **Check out evcc app** step of [`.github/workflows/build.yml`](.github/workflows/build.yml) to the full commit SHA of an `evcc-io/app` revision that supports the overrides in your profile. Keep `build.production.node` in `eas.json` aligned with `.node-version` at that revision.
 
-MIT applies to the publisher configuration and documentation, not the EnergyHub21 artwork. Roboto fonts retain their [own license](custom-assets/fonts/LICENSE).
+MIT applies to the publisher configuration and documentation, not the EnergyHub21 artwork. Roboto fonts retain their [own license](custom-assets/app/fonts/LICENSE).

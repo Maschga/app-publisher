@@ -1,0 +1,6 @@
+export EVCC_CUSTOM_CSS="${BASH_SOURCE[0]%/*}/custom.css"
+export EVCC_CUSTOM_LOGO_LIGHT="${BASH_SOURCE[0]%/*}/logo-light.svg"
+export EVCC_CUSTOM_LOGO_DARK="${BASH_SOURCE[0]%/*}/logo-dark.svg"
+export EVCC_CUSTOM_WEBSITE="https://energyhub21.at/"
+export EVCC_CUSTOM_EMAIL="support@sun21.at"
+export EVCC_CUSTOM_PHONE="+43 2245 28660"

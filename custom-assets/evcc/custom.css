@@ -1,0 +1,8 @@
+@import url("https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,700;1,400;1,700&display=swap");
+
+:root {
+	--bs-font-sans-serif: Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+	--evcc-dark-green: #97d700;
+	--evcc-darker-green: #7aae00;
+	--evcc-darker-green-rgb: 122, 174, 0;
+}
