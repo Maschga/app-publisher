@@ -23,9 +23,9 @@ This repository builds EnergyHub21, a branded Android app based on the [evcc app
 
 Push the configuration to the default branch of your fork. Open **Actions → Android release build → Run workflow**, then follow the EAS build link in the job log. Download the signed `.aab` from EAS once the build succeeds. The GitHub job only queues the build; it does not upload it to Google Play. The workflow does not build iOS, so the iOS bundle identifier and Apple Team ID are not needed for this setup.
 
-## Generate the Android store screenshot
+## Generate store screenshots
 
-Open **Actions → Android store screenshot → Run workflow**. The workflow builds the branded app using the same `EVCC_APP_CUSTOM_*` settings and `custom-assets/app/` as the release build. If [`custom-assets/evcc/start-evcc.sh`](custom-assets/evcc/start-evcc.sh) exists, the screenshot job sources its environment variables and starts an isolated evcc instance with demo data. Edit this file and the CSS and logos next to it to style the server's web UI. The job does not seed charging sessions or energy history; populated charts in the isolated instance depend on the installed evcc release's demo mode. Without `start-evcc.sh`, screenshots use `demo.evcc.io`.
+Open **Actions → Store screenshots → Run workflow** once to capture Android and iOS screenshots. The jobs build the branded app using the same `EVCC_APP_CUSTOM_*` settings and `custom-assets/app/` as the release build. If [`custom-assets/evcc/start-evcc.sh`](custom-assets/evcc/start-evcc.sh) exists, each job sources its environment variables and starts an isolated evcc instance in demo mode. The jobs do not seed charging sessions or energy history; populated charts depend on the installed evcc release. Without `start-evcc.sh`, screenshots use `demo.evcc.io`.
 
 Appshots uses `EVCC_APP_CUSTOM_THEME_PRIMARY_LIGHT` as the light layout background with dark text. Dark layouts use `EVCC_APP_CUSTOM_THEME_PRIMARY_DARK` for the title, white for the subtitle, and `EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_DARK` for the background if set. Without a custom primary color for a mode, that layout keeps the evcc colors.
 

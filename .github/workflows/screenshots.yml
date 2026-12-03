@@ -1,4 +1,4 @@
-name: Android store screenshot
+name: Store screenshots
 
 on:
   workflow_dispatch:
