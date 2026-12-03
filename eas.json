@@ -18,6 +18,7 @@
         "EVCC_APP_CUSTOM_FONT_BOLD": "../custom-assets/app/fonts/Roboto-Bold.ttf",
         "EVCC_APP_CUSTOM_FONT_MEDIUM": "../custom-assets/app/fonts/Roboto-Medium.ttf",
         "EVCC_APP_CUSTOM_LOGO_LIGHT": "../custom-assets/app/icon-light.png",
+        "EVCC_APP_CUSTOM_IOS_ICON": "../custom-assets/app/energyhub21.icon",
         "EVCC_APP_CUSTOM_IOS_BUNDLE_IDENTIFIER": "at.energyhub21.ios",
         "EVCC_APP_CUSTOM_IOS_APP_GROUP": "group.at.energyhub21.app",
         "EVCC_APP_CUSTOM_IOS_APPLE_TEAM_ID": "DVACFV64TB",
