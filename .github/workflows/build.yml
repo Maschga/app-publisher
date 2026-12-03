@@ -1,12 +1,27 @@
-name: Android release build
+name: Release build
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Build platform (all = Android and iOS)
+        type: choice
+        required: true
+        default: android
+        options:
+          - android
+          - ios
+          - all
+      auto_submit:
+        description: Submit successful builds to Google Play or App Store Connect
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  android:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -17,7 +32,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: evcc-io/app
-          ref: 0862ebe2e90785b3a49122e4b61ab2abfd122d0f # evcc-io/app PR #366
+          ref: fd9e7a1811574685637a04cba4f1aa5097c00b89 # evcc-io/app PR #366
           path: app
           persist-credentials: false
 
@@ -34,7 +49,11 @@ jobs:
       - name: Start EAS Build
         working-directory: app
         env:
+          BUILD_PLATFORM: ${{ inputs.platform }}
           EAS_NO_VCS: '1'
           EAS_PROJECT_ROOT: ${{ github.workspace }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli@27.11.0 build --platform android --profile production --non-interactive --no-wait # add --auto-submit
+        run: >-
+          npx --yes eas-cli@27.11.0 build --platform "$BUILD_PLATFORM"
+          --profile production --non-interactive --no-wait
+          ${{ inputs.auto_submit && '--auto-submit' || '' }}
