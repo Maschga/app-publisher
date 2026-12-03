@@ -29,6 +29,8 @@ Open **Actions → Store screenshots → Run workflow** once to capture Android 
 
 Appshots uses `EVCC_APP_CUSTOM_THEME_PRIMARY_LIGHT` as the light layout background with dark text. Dark layouts use `EVCC_APP_CUSTOM_THEME_PRIMARY_DARK` for the title, white for the subtitle, and `EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_DARK` for the background if set. Without a custom primary color for a mode, that layout keeps the evcc colors.
 
+To customize screenshot titles and subtitles on both platforms, put the `.ttf` or `.otf` files of one font family in [`custom-assets/screenshots/fonts/`](custom-assets/screenshots/fonts/). Appshots uses that family without relying on fonts preinstalled on the runner. EnergyHub21 includes Roboto Bold and Medium with their license. Remove the folder to use the default Appshots typography. This does not change fonts inside the app or evcc WebView.
+
 Download `android-store-screenshot-phone-5`, `android-store-screenshot-tablet-7`, and `android-store-screenshot-tablet-10` from the completed run. Each artifact contains seven German images in `de/` and seven English images in `en/`.
 
 ## Update the evcc app version

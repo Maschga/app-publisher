@@ -2,6 +2,7 @@
 !/app
 !/custom-assets
 /custom-assets/evcc
+/custom-assets/screenshots
 .env
 .env.*
 credentials.json
