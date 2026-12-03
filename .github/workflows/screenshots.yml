@@ -2,6 +2,16 @@ name: Store screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Screenshot platform (all = Android and iOS)
+        type: choice
+        required: true
+        default: all
+        options:
+          - android
+          - ios
+          - all
 
 permissions:
   contents: read
@@ -9,3 +19,5 @@ permissions:
 jobs:
   screenshot:
     uses: evcc-io/app/.github/workflows/screenshots.yml@feat/android-store-screenshot
+    with:
+      platform: ${{ inputs.platform }}

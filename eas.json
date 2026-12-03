@@ -35,5 +35,12 @@
         "EXPO_NO_DOTENV": "1"
       }
     }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6842409185"
+      }
+    }
   }
 }
