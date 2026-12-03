@@ -29,7 +29,7 @@ Open **Actions → Android store screenshot → Run workflow**. The workflow bui
 
 Appshots uses `EVCC_APP_CUSTOM_THEME_PRIMARY_LIGHT` as the light layout background with dark text. Dark layouts use `EVCC_APP_CUSTOM_THEME_PRIMARY_DARK` for the title, white for the subtitle, and `EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_DARK` for the background if set. Without a custom primary color for a mode, that layout keeps the evcc colors.
 
-Download `android-store-screenshot-phone-5`, `android-store-screenshot-tablet-7`, and `android-store-screenshot-tablet-10` from the completed run.
+Download `android-store-screenshot-phone-5`, `android-store-screenshot-tablet-7`, and `android-store-screenshot-tablet-10` from the completed run. Each artifact contains seven German images in `de/` and seven English images in `en/`.
 
 ## Update the evcc app version
 
