@@ -18,34 +18,10 @@ env:
 
 jobs:
   capture:
-    name: Capture iPad (${{ matrix.variant }})
+    name: Compare iPad screenshot APIs (variant C)
     runs-on: macos-26
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: A
-            full-screen: false
-            springboard: false
-            rotation: idb
-          - variant: B
-            full-screen: true
-            springboard: false
-            rotation: idb
-          - variant: C
-            full-screen: false
-            springboard: true
-            rotation: idb
-          - variant: D
-            full-screen: true
-            springboard: true
-            rotation: detox
     env:
-      VARIANT: ${{ matrix.variant }}
-      FULL_SCREEN: ${{ matrix.full-screen }}
-      SPRINGBOARD: ${{ matrix.springboard }}
-      DEBUG_IPAD_ROTATION: ${{ matrix.rotation }}
       IPAD_MODEL: iPad Pro 13-inch (M5)
       IPAD_RUNTIME: com.apple.CoreSimulator.SimRuntime.iOS-26-5
     steps:
@@ -93,9 +69,7 @@ jobs:
           if plutil -extract UIRequiresFullScreen raw "$plist" >/dev/null 2>&1; then
             plutil -remove UIRequiresFullScreen "$plist"
           fi
-          if [[ "$FULL_SCREEN" == true ]]; then
-            plutil -insert UIRequiresFullScreen -bool YES "$plist"
-          fi
+
           plutil -p "$plist" | tee "$DIAGNOSTICS/app-info-plist.txt"
       - name: Create and configure a clean simulator
         timeout-minutes: 8
@@ -112,30 +86,26 @@ jobs:
             if (!type) throw new Error(`Missing simulator device type: ${process.env.IPAD_MODEL}`);
             process.stdout.write(type.identifier);
           ')
-          udid=$(xcrun simctl create "iPad screenshot debug $VARIANT" "$device_type" "$IPAD_RUNTIME")
+          udid=$(xcrun simctl create "iPad screenshot debug C" "$device_type" "$IPAD_RUNTIME")
           printf 'DEBUG_IPAD_UDID=%s\n' "$udid" >> "$GITHUB_ENV"
           printf '%s\n' "$udid" > "$DIAGNOSTICS/prepared-udid.txt"
           xcrun simctl list devices -j > "$DIAGNOSTICS/devices.json"
           xcrun simctl bootstatus "$udid" -b
           keys=(SBChamoisWindowingEnabled SBMedusaMultitaskingEnabled SBFlexibleWindowingPreviouslyEnabledAutomaticStageCreation)
-          if [[ "$SPRINGBOARD" == true ]]; then
-            for key in "${keys[@]}"; do
-              xcrun simctl spawn "$udid" defaults write com.apple.springboard "$key" -bool false
-            done
-          fi
-          # Give the control variants the same boot/shutdown sequence.
+          for key in "${keys[@]}"; do
+            xcrun simctl spawn "$udid" defaults write com.apple.springboard "$key" -bool false
+          done
           xcrun simctl shutdown "$udid"
           xcrun simctl bootstatus "$udid" -b
           for key in "${keys[@]}"; do
             value=$(xcrun simctl spawn "$udid" defaults read com.apple.springboard "$key" 2>&1) || value="unavailable: $value"
             printf '%s: %s\n' "$key" "$value" | tee -a "$DIAGNOSTICS/springboard.txt"
-            if [[ "$SPRINGBOARD" == true && "$value" != 0 ]]; then
+            if [[ "$value" != 0 ]]; then
               printf '::warning::SpringBoard preference %s did not read back as 0\n' "$key"
             fi
           done
           idb describe --udid "$udid" --json > "$DIAGNOSTICS/idb-target.json" 2> "$DIAGNOSTICS/idb-target.stderr.txt" || true
-      - name: Capture onboarding
-        id: detox
+      - name: Compare onboarding captures
         timeout-minutes: 10
         shell: bash
         run: |
@@ -148,107 +118,65 @@ jobs:
             --headless --record-logs all --record-videos none \
             --config e2e/screenshots/debug-ipad.jest.config.ts -- --runInBand \
             2>&1 | tee "$DIAGNOSTICS/detox-console.txt"
-      - name: Prepare standalone raw PNG
-        id: raw_png
+      - name: Upload Detox raw PNG
         if: always()
-        run: |
-          if [[ -s "$DIAGNOSTICS/onboarding.png" ]]; then
-            image="$RUNNER_TEMP/ipad-onboarding-$VARIANT.png"
-            cp "$DIAGNOSTICS/onboarding.png" "$image"
-            printf 'path=%s\n' "$image" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Upload standalone raw PNG
-        id: upload_png
-        if: always() && steps.raw_png.outputs.path != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ steps.raw_png.outputs.path }}
+          path: ${{ env.DIAGNOSTICS }}/images/ipad-detox-raw.png
           archive: false
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 7
-      - name: Check raw PNG and write variant summary
+      - name: Upload simctl raw PNG
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ env.DIAGNOSTICS }}/images/ipad-simctl-raw.png
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload idb raw PNG
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ env.DIAGNOSTICS }}/images/ipad-idb-raw.png
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload final candidate PNG
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ env.DIAGNOSTICS }}/images/ipad-final.png
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload raw images and diagnostics
+        id: diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debug-ipad-screenshot-apis
+          path: e2e/artifacts/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Write comparison summary
         if: always()
         env:
-          DETOX_OUTCOME: ${{ steps.detox.outcome }}
-          RAW_PNG_URL: ${{ steps.upload_png.outputs.artifact-url }}
-        shell: bash
+          DIAGNOSTICS_URL: ${{ steps.diagnostics.outputs.artifact-url }}
         run: |
-          mkdir -p "$DIAGNOSTICS"
-          dimensions=missing
-          if [[ -s "$DIAGNOSTICS/onboarding.png" ]]; then
-            dimensions=$(node -e '
-              const png = require("node:fs").readFileSync(process.argv[1]);
-              if (png.length < 24 || png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" || png.toString("ascii", 12, 16) !== "IHDR") {
-                throw new Error("Invalid PNG header");
-              }
-              process.stdout.write(`${png.readUInt32BE(16)} × ${png.readUInt32BE(20)}`);
-            ' "$DIAGNOSTICS/onboarding.png") || dimensions=invalid
-          fi
-          if [[ "$dimensions" == '2752 × 2064' ]]; then resolution=pass; else resolution=fail; fi
-          udid=unavailable
-          if [[ -s "$DIAGNOSTICS/detox-udid.txt" ]]; then read -r udid < "$DIAGNOSTICS/detox-udid.txt"; fi
-          orientation=unavailable
-          if [[ -s "$DIAGNOSTICS/orientation-at-capture.txt" ]]; then read -r orientation < "$DIAGNOSTICS/orientation-at-capture.txt"; fi
-          printf '| %s | %s | %s | %s | %s | %s | %s | %s (%s) | debug-ipad-%s |\n' \
-            "$VARIANT" "$FULL_SCREEN" "$SPRINGBOARD" "$DEBUG_IPAD_ROTATION" "$DETOX_OUTCOME" "$udid" "$orientation" "$dimensions" "$resolution" "$VARIANT" > "$DIAGNOSTICS/result.md"
           {
-            printf '%s\n' '| Variant | UIRequiresFullScreen | SpringBoard | Rotation | Detox | Actual UDID | Physical orientation after capture | Raw PNG | Artifact |'
-            printf '%s\n' '| --- | --- | --- | --- | --- | --- | --- | --- | --- |'
-            cat "$DIAGNOSTICS/result.md"
-            if [[ -n "$RAW_PNG_URL" ]]; then
-              printf '\n[Download raw PNG (%s)](%s)\n' "$VARIANT" "$RAW_PNG_URL"
+            if [[ -s "$DIAGNOSTICS/result.md" ]]; then
+              cat "$DIAGNOSTICS/result.md"
+            else
+              printf '%s\n' 'No comparison result; check the capture job log.'
             fi
-            printf '\nInspect the raw PNG for full-screen coverage; resolution alone does not establish it.\n'
+            if [[ -n "$DIAGNOSTICS_URL" ]]; then
+              printf '\n[Download images and diagnostics](%s)\n' "$DIAGNOSTICS_URL"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
-          if [[ "$resolution" != pass ]]; then
-            printf 'Expected a native 2752 × 2064 screenshot; got %s\n' "$dimensions" >&2
-            exit 1
-          fi
-      - name: Upload raw screenshot and diagnostics
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: debug-ipad-${{ matrix.variant }}
-          path: e2e/artifacts/
-          if-no-files-found: error
-          retention-days: 7
       - name: Delete disposable simulator
         if: always() && env.DEBUG_IPAD_UDID != ''
         shell: bash
         run: |
           xcrun simctl shutdown "$DEBUG_IPAD_UDID" || true
           xcrun simctl delete "$DEBUG_IPAD_UDID"
-
-  summary:
-    name: Compare all variants
-    if: always()
-    needs: capture
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Download available results
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: debug-ipad-[ABCD]
-          path: results
-      - name: Write comparison table
-        run: |
-          {
-            printf 'Simulator app: [%s](%s/%s/blob/%s/%s)\n\n' \
-              "${SIMULATOR_APP#.publisher/}" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" "${SIMULATOR_APP#.publisher/}"
-            printf '%s\n' '| Variant | UIRequiresFullScreen | SpringBoard | Rotation | Detox | Actual UDID | Physical orientation after capture | Raw PNG | Artifact |'
-            printf '%s\n' '| --- | --- | --- | --- | --- | --- | --- | --- | --- |'
-            for variant in A B C D; do
-              row="results/debug-ipad-$variant/debug-ipad/result.md"
-              # A single download is extracted directly into results/.
-              if [[ -s results/debug-ipad/result.md ]] && grep -q "^| $variant |" results/debug-ipad/result.md; then
-                row=results/debug-ipad/result.md
-              fi
-              if [[ -s "$row" ]]; then
-                cat "$row"
-              else
-                printf '| %s | — | — | — | No result | — | — | — | — |\n' "$variant"
-              fi
-            done
-            printf '\nAvailable raw screenshots are listed under Artifacts as `ipad-onboarding-<variant>.png`. Inspect them for a full-screen evcc UI without wallpaper, Dock, or window controls.\n'
-          } >> "$GITHUB_STEP_SUMMARY"
