@@ -49,13 +49,13 @@ jobs:
       IPAD_MODEL: iPad Pro 13-inch (M5)
       IPAD_RUNTIME: com.apple.CoreSimulator.SimRuntime.iOS-26-5
     steps:
-      - name: Check out app and diagnostic spec
+      - name: Check out app
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: evcc-io/app
-          ref: 97da7f2a401f9da08ca1eb04eba065ce912b4da5
+          ref: fdf5d3eb6cb97cc60cf550490912d0aea6fd89d5
           persist-credentials: false
-      - name: Check out publisher bundle
+      - name: Check out publisher diagnostics
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: .publisher
@@ -139,6 +139,7 @@ jobs:
         timeout-minutes: 10
         shell: bash
         run: |
+          cp .publisher/diagnostics/{debug-ipad.spec.ts,debug-ipad.jest.config.ts} e2e/screenshots/
           # Replace the device query so Detox cannot fall back to the default iPhone type.
           printf '%s\n' 'const config = require("./.detoxrc.js");' \
             'config.devices.simulator.device = { id: process.env.DEBUG_IPAD_UDID };' \
@@ -147,10 +148,29 @@ jobs:
             --headless --record-logs all --record-videos none \
             --config e2e/screenshots/debug-ipad.jest.config.ts -- --runInBand \
             2>&1 | tee "$DIAGNOSTICS/detox-console.txt"
+      - name: Prepare standalone raw PNG
+        id: raw_png
+        if: always()
+        run: |
+          if [[ -s "$DIAGNOSTICS/onboarding.png" ]]; then
+            image="$RUNNER_TEMP/ipad-onboarding-$VARIANT.png"
+            cp "$DIAGNOSTICS/onboarding.png" "$image"
+            printf 'path=%s\n' "$image" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload standalone raw PNG
+        id: upload_png
+        if: always() && steps.raw_png.outputs.path != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.raw_png.outputs.path }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
       - name: Check raw PNG and write variant summary
         if: always()
         env:
           DETOX_OUTCOME: ${{ steps.detox.outcome }}
+          RAW_PNG_URL: ${{ steps.upload_png.outputs.artifact-url }}
         shell: bash
         run: |
           mkdir -p "$DIAGNOSTICS"
@@ -175,6 +195,9 @@ jobs:
             printf '%s\n' '| Variant | UIRequiresFullScreen | SpringBoard | Rotation | Detox | Actual UDID | Physical orientation after capture | Raw PNG | Artifact |'
             printf '%s\n' '| --- | --- | --- | --- | --- | --- | --- | --- | --- |'
             cat "$DIAGNOSTICS/result.md"
+            if [[ -n "$RAW_PNG_URL" ]]; then
+              printf '\n[Download raw PNG (%s)](%s)\n' "$VARIANT" "$RAW_PNG_URL"
+            fi
             printf '\nInspect the raw PNG for full-screen coverage; resolution alone does not establish it.\n'
           } >> "$GITHUB_STEP_SUMMARY"
           if [[ "$resolution" != pass ]]; then
@@ -227,5 +250,5 @@ jobs:
                 printf '| %s | — | — | — | No result | — | — | — | — |\n' "$variant"
               fi
             done
-            printf '\nInspect each onboarding.png for a full-screen evcc UI without wallpaper, Dock, or window controls.\n'
+            printf '\nAvailable raw screenshots are listed under Artifacts as `ipad-onboarding-<variant>.png`. Inspect them for a full-screen evcc UI without wallpaper, Dock, or window controls.\n'
           } >> "$GITHUB_STEP_SUMMARY"
