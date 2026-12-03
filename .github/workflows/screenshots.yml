@@ -8,4 +8,4 @@ permissions:
 
 jobs:
   screenshot:
-    uses: evcc-io/app/.github/workflows/screenshots.yml@feat/android-store-screenshot
+    uses: evcc-io/app/.github/workflows/screenshots.yml@feat/store-screenshots
