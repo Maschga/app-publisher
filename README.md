@@ -27,7 +27,7 @@ For a separate iOS build, set `EVCC_APP_CUSTOM_IOS_APP_GROUP` in `eas.json` to a
 
 ## Generate store screenshots
 
-Open **Actions → Store screenshots → Run workflow**. Every run builds the branded Android app once with the same `EVCC_APP_CUSTOM_*` settings and `custom-assets/app/` as the release build. Two Android emulators on Linux capture the screenshots, and Appshots renders all five store formats. The iOS formats use Android captures, not native iOS captures. If [`custom-assets/evcc/start-evcc.sh`](custom-assets/evcc/start-evcc.sh) exists, each capture job sources its environment variables and starts an isolated evcc instance in demo mode. The jobs do not seed charging sessions or energy history; populated charts depend on the installed evcc release. Without `start-evcc.sh`, screenshots use `demo.evcc.io`.
+Open **Actions → Store screenshots → Run workflow**. Every run builds the branded Android app once with the same `EVCC_APP_CUSTOM_*` settings and `custom-assets/app/` as the release build. If [`custom-assets/evcc/start-evcc.sh`](custom-assets/evcc/start-evcc.sh) exists, each capture job sources its environment variables and starts an isolated evcc instance in demo mode. Without `start-evcc.sh`, screenshots use `demo.evcc.io`.
 
 Appshots uses `EVCC_APP_CUSTOM_THEME_PRIMARY_LIGHT` as the light layout background with dark text. Dark layouts use `EVCC_APP_CUSTOM_THEME_PRIMARY_DARK` for the title, white for the subtitle, and `EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_DARK` for the background if set. Without a custom primary color for a mode, that layout keeps the evcc colors.
 
