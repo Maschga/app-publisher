@@ -16,6 +16,9 @@ This repository builds EnergyHub21, a branded Android app based on the [evcc app
    | `EVCC_APP_CUSTOM_ANDROID_PACKAGE` | Your Android application ID, such as `com.example.charging`; for an existing Play app, use its exact package name |
 
 3. **Replace the app branding.** Add your own icons, splash images, onboarding SVG, favicon, and fonts to [`custom-assets/app/`](custom-assets/app/). Update their paths in `build.production.env` or remove overrides you don't need to use the evcc defaults. Paths start with `../custom-assets/app/` because Expo runs from the separate `app/` checkout. Set `EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_LIGHT` and `EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_DARK` to `#RRGGBB` values to change the app's launch screen background. This app branding does not change the evcc web UI.
+
+   To resize the splash logo in both light and dark mode, set `EVCC_APP_CUSTOM_SPLASH_IMAGE_WIDTH` to a positive integer as a string in `build.production.env`. Omit the setting for Expo's default of `100`.
+
 4. **Give GitHub Actions access to your Expo project.** In the Expo organization that owns the project, create a robot with the **Developer** role and generate an access token. In your GitHub fork, add it as a repository secret named `EXPO_TOKEN` under **Settings → Secrets and variables → Actions → New repository secret**. Secrets are not copied when you fork a repository.
 5. **Set up Android signing in EAS.** Configure a [keystore](https://docs.expo.dev/app-signing/managed-credentials/) for your project and application ID before running the non-interactive workflow. For an existing Google Play app, use its current upload key.
 

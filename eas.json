@@ -29,6 +29,7 @@
         "EVCC_APP_CUSTOM_SPLASH_IMAGE_LIGHT": "../custom-assets/app/splash-icon-dark.png",
         "EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_LIGHT": "#ffffff",
         "EVCC_APP_CUSTOM_SPLASH_IMAGE_DARK": "../custom-assets/app/splash-icon-light.png",
+        "EVCC_APP_CUSTOM_SPLASH_IMAGE_WIDTH": "200",
         "EVCC_APP_CUSTOM_SPLASH_BACKGROUND_COLOR_DARK": "#171917",
         "EVCC_APP_CUSTOM_ONBOARDING_ICON": "../custom-assets/app/icon-trans-light.svg",
         "EVCC_APP_CUSTOM_THEME_PRIMARY_LIGHT": "#7aae00",
