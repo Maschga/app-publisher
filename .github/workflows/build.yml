@@ -16,6 +16,10 @@ on:
         description: Submit successful builds to Google Play or App Store Connect
         type: boolean
         default: false
+      upload_screenshots:
+        description: Generate and upload screenshots for the selected platforms after the release build
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,14 +50,44 @@ jobs:
           cp ../eas.json eas.json
           npm ci
 
-      - name: Start EAS Build
+      - name: Run EAS Build
         working-directory: app
         env:
           BUILD_PLATFORM: ${{ inputs.platform }}
+          AUTO_SUBMIT: ${{ inputs.auto_submit }}
+          UPLOAD_SCREENSHOTS: ${{ inputs.upload_screenshots }}
           EAS_NO_VCS: '1'
           EAS_PROJECT_ROOT: ${{ github.workspace }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: >-
-          npx --yes eas-cli@27.11.0 build --platform "$BUILD_PLATFORM"
-          --profile production --non-interactive --no-wait
-          ${{ inputs.auto_submit && '--auto-submit' || '' }}
+        run: |
+          build_args=(--platform "$BUILD_PLATFORM" --profile production --non-interactive)
+          if [[ "$AUTO_SUBMIT" == true ]]; then
+            build_args+=(--auto-submit)
+          fi
+          if [[ "$UPLOAD_SCREENSHOTS" != true ]]; then
+            exec npx --yes eas-cli@27.11.0 build "${build_args[@]}" --no-wait
+          fi
+
+          builds=$(npx --yes eas-cli@27.11.0 build "${build_args[@]}" --wait --json)
+          node -e '
+            const builds = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const platform = process.argv[1].toUpperCase();
+            const platforms = platform === "ALL" ? ["ANDROID", "IOS"] : [platform];
+            for (const target of platforms) {
+              const build = builds.find(build => build?.platform === target);
+              if (build?.status !== "FINISHED") {
+                console.error(`${target} EAS build did not finish successfully (${build?.status ?? "missing"})`);
+                process.exitCode = 1;
+              }
+            }
+          ' "$BUILD_PLATFORM" <<< "$builds"
+
+  screenshots:
+    if: inputs.upload_screenshots
+    needs: build
+    uses: ./.github/workflows/screenshots.yml
+    with:
+      upload_to: ${{ inputs.platform }}
+    secrets:
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+      APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}

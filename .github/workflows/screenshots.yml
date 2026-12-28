@@ -12,6 +12,16 @@ on:
           - android
           - ios
           - all
+  workflow_call:
+    inputs:
+      upload_to:
+        type: string
+        default: none
+    secrets:
+      GOOGLE_PLAY_SERVICE_ACCOUNT_JSON:
+        required: false
+      APP_STORE_CONNECT_API_KEY_JSON:
+        required: false
 
 permissions:
   contents: read
