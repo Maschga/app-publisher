@@ -37,7 +37,14 @@ Open **Actions → Store screenshots → Run workflow**. The job runs evcc's Pla
 | Google Play (`android`) | `phoneScreenshots`, `sevenInchScreenshots`, `tenInchScreenshots` |
 | App Store (`ios`) | `phoneMediumScreenshots`, `phoneScreenshots`, `tenInchScreenshots` |
 
-Review the images before uploading them to your own listing. If your Play Store listing uses `en-GB`, use the English images from `en-US` there.
+### Upload screenshots from the workflow
+
+Choose `upload_to` when you run **Store screenshots**. `none` is the default and produces the artifact for manual review. Choose `android` for Google Play, `ios` for App Store Connect, or `all` for both. Every run makes the artifact available before starting any store upload. Fastlane reads the destination app IDs from `build.production.env` in `eas.json` and uploads the screenshots without submitting a build.
+
+Add the credentials for your selected store under **Settings → Secrets and variables → Actions → New repository secret**.
+
+- **Google Play** uses `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` containing the service account JSON. Grant the account **Manage store presence** for your Android app in Play Console. The job sends German as `de-DE` and English as `en-US` by default. Set the Actions repository variable `GOOGLE_PLAY_ENGLISH_LOCALE` to `en-GB` if your listing uses British English. [Fastlane Google Play setup](https://docs.fastlane.tools/actions/supply/#setup)
+- **App Store Connect** uses `APP_STORE_CONNECT_API_KEY_JSON` containing `key_id`, `issuer_id`, and the `.p8` contents in `key`. The key needs permission to update the app. Prepare an editable iOS version in App Store Connect before running the job. The job replaces the screenshot sets for `de-DE` and `en-US` in that version. Submit the version for review separately in App Store Connect. [Fastlane API key format](https://docs.fastlane.tools/app-store-connect-api/#using-fastlane-api-key-json-file)
 
 ### Brand the images and customize the demo
 

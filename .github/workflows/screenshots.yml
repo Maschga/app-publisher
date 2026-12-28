@@ -2,14 +2,28 @@ name: Store screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      upload_to:
+        description: Upload screenshots (android = Google Play, ios = App Store Connect)
+        type: choice
+        default: none
+        options:
+          - none
+          - android
+          - ios
+          - all
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ inputs.upload_to == 'none' && format('store-screenshots-{0}', github.run_id) || 'store-screenshot-upload' }}
+  cancel-in-progress: false
+
 jobs:
   screenshot:
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: ${{ inputs.upload_to == 'none' && 15 || 45 }}
     defaults:
       run:
         working-directory: app
@@ -61,3 +75,24 @@ jobs:
           name: store-screenshots
           path: screenshots/metadata/
           if-no-files-found: error
+
+      - name: Install Fastlane
+        if: inputs.upload_to != 'none'
+        run: |
+          brew install fastlane
+          printf '%s\n' "$(brew --prefix fastlane)/bin" >> "$GITHUB_PATH"
+
+      - name: Upload to Google Play
+        if: inputs.upload_to == 'android' || inputs.upload_to == 'all'
+        working-directory: .
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_PLAY_ENGLISH_LOCALE: ${{ vars.GOOGLE_PLAY_ENGLISH_LOCALE }}
+        run: bash scripts/upload-store-screenshots.sh android
+
+      - name: Upload to App Store Connect
+        if: inputs.upload_to == 'ios' || inputs.upload_to == 'all'
+        working-directory: .
+        env:
+          APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
+        run: bash scripts/upload-store-screenshots.sh ios
