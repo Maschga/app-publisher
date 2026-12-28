@@ -8,4 +8,56 @@ permissions:
 
 jobs:
   screenshot:
-    uses: evcc-io/app/.github/workflows/screenshots.yml@feat/android-store-screenshot
+    runs-on: macos-26
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    env:
+      EVCC_SCREENSHOTS_PUBLISHER: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out evcc app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: evcc-io/app
+          ref: eaeb325221b984600da7ad7de3f2d964dd775657
+          path: app
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: app/.node-version
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          brew tap evcc-io/tap
+          brew trust evcc-io/tap
+          brew install evcc-io/tap/evcc
+          if [[ ! -d '/Applications/Google Chrome.app' ]]; then
+            brew install --cask google-chrome
+          fi
+
+      - name: Capture screenshots
+        run: |
+          export EVCC_BIN="$(command -v evcc)"
+          branding="$EVCC_SCREENSHOTS_PUBLISHER/custom-assets/evcc/start-evcc.sh"
+          if [[ -f "$branding" ]]; then
+            source "$branding"
+          fi
+          npm run screenshots:capture
+
+      - name: Render store images
+        run: npm run screenshots:render
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-screenshots
+          path: screenshots/metadata/
+          if-no-files-found: error
