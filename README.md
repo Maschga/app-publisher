@@ -32,7 +32,9 @@ For iOS, set your bundle identifier, Apple Team ID and `EVCC_APP_CUSTOM_IOS_APP_
 
 ### Automatic releases
 
-[Release build](.github/workflows/build.yml) checks the [latest stable evcc release](https://github.com/evcc-io/app/releases/latest) daily at 04:17 UTC. When the version is newer than the last scheduled build (initially `1.7.3`), Expo builds and uploads that release for both platforms. After both uploads succeed, [Store screenshots](.github/workflows/screenshots.yml) runs once for both stores. Configure signing and submission credentials in EAS and the [screenshot secrets](#upload-screenshots-from-the-workflow) in GitHub.
+Daily checks are temporarily paused. To resume checking the [latest stable evcc release](https://github.com/evcc-io/app/releases/latest) at 04:17 UTC, uncomment the `schedule` block in [Release build](.github/workflows/build.yml).
+
+When the version is newer than the last scheduled build (initially `1.7.3`), Expo builds and uploads that release for both platforms. After both uploads succeed, [Store screenshots](.github/workflows/screenshots.yml) runs once for both stores. Configure signing and submission credentials in EAS and the [screenshot secrets](#upload-screenshots-from-the-workflow) in GitHub.
 
 - **Google Play** receives a full rollout on the `production` track. Grant the EAS service account production release permission. If managed publishing is enabled, publish approved changes in Play Console.
 - **App Store Connect** receives the build through EAS Submit. If the app has no TestFlight groups, Expo tries to create an internal `Team (Expo)` group with access to all builds and invite the admins. Existing groups follow their own distribution settings. Fastlane creates or updates the editable App Store version for the screenshots. Select the uploaded build, complete the release notes and submit it for review in App Store Connect. [Expo iOS submissions](https://docs.expo.dev/submit/ios/)
