@@ -24,11 +24,20 @@ This repository builds EnergyHub21, a branded Android and iOS app based on the [
 
 ## Build a release
 
-Push the configuration to the default branch of your fork. Open **Actions → Release build → Run workflow**, choose Android, iOS or both, and follow the EAS build link in the job log. For Android, download the signed `.aab` from EAS once the build succeeds. Enable `auto_submit` when you want EAS to submit the build using your store credentials.
+Push the configuration to the default branch of your fork. Open **Actions → Release build → Run workflow**, choose Android, iOS or both, and follow the EAS build link in the job log. For Android, download the signed `.aab` from EAS once the build succeeds. Enable `auto_submit` to have Expo upload the builds using your store credentials.
 
-Enable both `auto_submit` and `upload_screenshots` to run the screenshot workflow after EAS successfully submits the builds for all selected platforms. Set up the [store upload credentials](#upload-screenshots-from-the-workflow) and prepare an editable iOS version for App Store screenshots.
+Enable both `auto_submit` and `upload_screenshots` to run the screenshot workflow after EAS successfully submits the builds for all selected platforms. Set up the [store upload credentials](#upload-screenshots-from-the-workflow) first.
 
 For iOS, set your bundle identifier, Apple Team ID and `EVCC_APP_CUSTOM_IOS_APP_GROUP` in `eas.json`. Register the App Group with your Apple Developer team, assign it to the app and its `.widget` App ID, and use provisioning profiles that include it. Set `submit.production.ios.ascAppId` for submission to your App Store Connect listing.
+
+### Automatic releases
+
+[Release build](.github/workflows/build.yml) checks the [latest stable evcc release](https://github.com/evcc-io/app/releases/latest) daily at 04:17 UTC. When the version is newer than the last scheduled build (initially `1.7.3`), Expo builds and uploads that release for both platforms. After both uploads succeed, [Store screenshots](.github/workflows/screenshots.yml) runs once for both stores. Configure signing and submission credentials in EAS and the [screenshot secrets](#upload-screenshots-from-the-workflow) in GitHub.
+
+- **Google Play** receives a full rollout on the `production` track. Grant the EAS service account production release permission. If managed publishing is enabled, publish approved changes in Play Console.
+- **App Store Connect** receives the build through EAS Submit. If the app has no TestFlight groups, Expo tries to create an internal `Team (Expo)` group with access to all builds and invite the admins. Existing groups follow their own distribution settings. Fastlane creates or updates the editable App Store version for the screenshots. Select the uploaded build, complete the release notes and submit it for review in App Store Connect. [Expo iOS submissions](https://docs.expo.dev/submit/ios/)
+
+The workflow tags the publisher commit with `evcc-build/<version>` before starting Expo to prevent duplicate builds. Use **Re-run failed jobs** on that run to retry a failed build or screenshot upload.
 
 ## Generate store screenshots
 
@@ -46,7 +55,7 @@ Choose `upload_to` when you run **Store screenshots**. `none` is the default and
 Add the credentials for your selected store under **Settings → Secrets and variables → Actions → New repository secret**.
 
 - **Google Play** uses `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` containing the service account JSON. Grant the account **Manage store presence** for your Android app in Play Console. The job sends German as `de-DE` and English as `en-US` by default. Set the Actions repository variable `GOOGLE_PLAY_ENGLISH_LOCALE` to `en-GB` if your listing uses British English. [Fastlane Google Play setup](https://docs.fastlane.tools/actions/supply/#setup)
-- **App Store Connect** uses `APP_STORE_CONNECT_API_KEY_JSON` containing `key_id`, `issuer_id`, and the `.p8` contents in `key`. The key needs permission to update the app. Prepare an editable iOS version in App Store Connect before running the job. The job replaces the screenshot sets for `de-DE` and `en-US` in that version. Submit the version for review separately in App Store Connect. [Fastlane API key format](https://docs.fastlane.tools/app-store-connect-api/#using-fastlane-api-key-json-file)
+- **App Store Connect** uses `APP_STORE_CONNECT_API_KEY_JSON` containing `key_id`, `issuer_id`, and the `.p8` contents in `key`. The key needs permission to create and update app versions. Fastlane uses the latest stable evcc release version for both manual and automatic uploads and replaces the screenshot sets for `de-DE` and `en-US`. Submit the version for review separately in App Store Connect. [Fastlane API key format](https://docs.fastlane.tools/app-store-connect-api/#using-fastlane-api-key-json-file)
 
 ### Brand the images and customize the demo
 
@@ -56,7 +65,7 @@ Add the credentials for your selected store under **Settings → Secrets and var
 
 ## Update the evcc app version
 
-You can keep the existing app revision for your first build. To upgrade, change `ref` in the **Check out evcc app** step of [`.github/workflows/build.yml`](.github/workflows/build.yml) to the full commit SHA of an `evcc-io/app` revision that supports the overrides in your profile. Keep `build.production.node` in `eas.json` aligned with `.node-version` at that revision.
+Manual and scheduled **Release build** runs use the latest stable evcc release and its Node version. iOS branding relies on upstream support for `EVCC_APP_CUSTOM_IOS_APP_GROUP` and `EVCC_APP_CUSTOM_IOS_ICON`.
 
 The [screenshots workflow](.github/workflows/screenshots.yml) pins the app revision separately. Update it to a revision that supports `EVCC_SCREENSHOTS_PUBLISHER` when upgrading the screenshot scripts.
 

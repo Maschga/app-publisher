@@ -105,4 +105,5 @@ jobs:
         working-directory: .
         env:
           APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}
+          GH_TOKEN: ${{ github.token }}
         run: bash scripts/upload-store-screenshots.sh ios

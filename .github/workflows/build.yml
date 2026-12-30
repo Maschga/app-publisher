@@ -1,6 +1,8 @@
 name: Release build
 
 on:
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
     inputs:
       platform:
@@ -13,7 +15,7 @@ on:
           - ios
           - all
       auto_submit:
-        description: Submit successful builds to Google Play or App Store Connect
+        description: Submit builds to Google Play production or App Store Connect via Expo
         type: boolean
         default: false
       upload_screenshots:
@@ -25,8 +27,49 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.latest.outputs.sha }}
+    steps:
+      - name: Check the latest stable evcc release
+        id: latest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/evcc-io/app/releases/latest --jq .tag_name)
+          version=${tag#v}
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Unexpected release tag: $tag"
+            exit 1
+          fi
+          sha=$(gh api "repos/evcc-io/app/commits/refs/tags/$tag" --jq .sha)
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            previous=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/evcc-build/" \
+              --jq '.[].ref | split("/")[-1]' | sort -V | tail -1)
+            if dpkg --compare-versions "$version" le "${previous:-1.7.3}"; then
+              echo "No new release (latest: $tag)"
+              exit 0
+            fi
+            # Reserve this release once. Retry failures through Re-run failed jobs.
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" --silent \
+              -f ref="refs/tags/evcc-build/$version" -f sha="$GITHUB_SHA"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: release
+    if: needs.release.outputs.sha != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: >-
+          ${{ fromJSON((!inputs.platform || inputs.platform == 'all')
+            && '["android","ios"]' || format('["{0}"]', inputs.platform)) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,7 +79,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: evcc-io/app
-          ref: deadab79fa6ca3278420927a1ec748e7479d196c
+          ref: ${{ needs.release.outputs.sha }}
           path: app
           persist-credentials: false
 
@@ -47,47 +90,35 @@ jobs:
       - name: Prepare branded app
         working-directory: app
         run: |
-          cp ../eas.json eas.json
+          jq --arg node "$(<.node-version)" '.build.production.node = $node' ../eas.json > eas.json
           npm ci
 
-      - name: Run EAS Build
+      - name: Run EAS Build and optional EAS Submit
         working-directory: app
         env:
-          BUILD_PLATFORM: ${{ inputs.platform }}
-          AUTO_SUBMIT: ${{ inputs.auto_submit }}
-          UPLOAD_SCREENSHOTS: ${{ inputs.auto_submit && inputs.upload_screenshots }}
+          BUILD_PLATFORM: ${{ matrix.platform }}
+          AUTO_SUBMIT: ${{ github.event_name == 'schedule' || inputs.auto_submit }}
           EAS_NO_VCS: '1'
           EAS_PROJECT_ROOT: ${{ github.workspace }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          build_args=(--platform "$BUILD_PLATFORM" --profile production --non-interactive)
-          if [[ "$AUTO_SUBMIT" == true ]]; then
-            build_args+=(--auto-submit)
-          fi
-          if [[ "$UPLOAD_SCREENSHOTS" != true ]]; then
-            exec npx --yes eas-cli@27.11.0 build "${build_args[@]}" --no-wait
+          build=(npx --yes eas-cli@27.11.0 build --platform "$BUILD_PLATFORM" --profile production --non-interactive)
+          if [[ "$AUTO_SUBMIT" != true ]]; then
+            exec "${build[@]}" --no-wait
           fi
 
-          builds=$(npx --yes eas-cli@27.11.0 build "${build_args[@]}" --wait --json)
-          node -e '
-            const builds = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-            const platform = process.argv[1].toUpperCase();
-            const platforms = platform === "ALL" ? ["ANDROID", "IOS"] : [platform];
-            for (const target of platforms) {
-              const build = builds.find(build => build?.platform === target);
-              if (build?.status !== "FINISHED") {
-                console.error(`${target} EAS build did not finish successfully (${build?.status ?? "missing"})`);
-                process.exitCode = 1;
-              }
-            }
-          ' "$BUILD_PLATFORM" <<< "$builds"
+          builds=$("${build[@]}" --auto-submit --wait --json)
+          jq -e --arg platform "${BUILD_PLATFORM^^}" '
+            .[] | select(.platform == $platform) |
+            .status == "FINISHED" and any(.submissions[]?; .status == "FINISHED")
+          ' <<< "$builds"
 
   screenshots:
-    if: inputs.auto_submit && inputs.upload_screenshots
     needs: build
+    if: github.event_name == 'schedule' || (inputs.auto_submit && inputs.upload_screenshots)
     uses: ./.github/workflows/screenshots.yml
     with:
-      upload_to: ${{ inputs.platform }}
+      upload_to: ${{ inputs.platform || 'all' }}
     secrets:
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
       APP_STORE_CONNECT_API_KEY_JSON: ${{ secrets.APP_STORE_CONNECT_API_KEY_JSON }}

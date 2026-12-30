@@ -45,6 +45,12 @@ case "${1:-}" in
   ios)
     : "${APP_STORE_CONNECT_API_KEY_JSON:?Set the APP_STORE_CONNECT_API_KEY_JSON repository secret}"
     bundle=$(app_id EVCC_APP_CUSTOM_IOS_BUNDLE_IDENTIFIER)
+    tag=$(gh api repos/evcc-io/app/releases/latest --jq .tag_name)
+    version=${tag#v}
+    if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+      echo "Unexpected release tag: $tag" >&2
+      exit 1
+    fi
     key="$staging/app-store-connect.json"
     (umask 077; printf '%s\n' "$APP_STORE_CONNECT_API_KEY_JSON" > "$key")
 
@@ -65,7 +71,7 @@ case "${1:-}" in
       --metadata_path "$staging/metadata" \
       --skip_binary_upload \
       --skip_metadata \
-      --skip_app_version_update \
+      --app_version "$version" \
       --overwrite_screenshots \
       --run_precheck_before_submit false \
       --submit_for_review false \
