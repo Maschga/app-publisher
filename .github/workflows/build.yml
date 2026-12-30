@@ -17,7 +17,7 @@ on:
         type: boolean
         default: false
       upload_screenshots:
-        description: Generate and upload screenshots for the selected platforms after the release build
+        description: Generate and upload screenshots after successful EAS submissions (requires auto_submit)
         type: boolean
         default: false
 
@@ -55,7 +55,7 @@ jobs:
         env:
           BUILD_PLATFORM: ${{ inputs.platform }}
           AUTO_SUBMIT: ${{ inputs.auto_submit }}
-          UPLOAD_SCREENSHOTS: ${{ inputs.upload_screenshots }}
+          UPLOAD_SCREENSHOTS: ${{ inputs.auto_submit && inputs.upload_screenshots }}
           EAS_NO_VCS: '1'
           EAS_PROJECT_ROOT: ${{ github.workspace }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -83,7 +83,7 @@ jobs:
           ' "$BUILD_PLATFORM" <<< "$builds"
 
   screenshots:
-    if: inputs.upload_screenshots
+    if: inputs.auto_submit && inputs.upload_screenshots
     needs: build
     uses: ./.github/workflows/screenshots.yml
     with:

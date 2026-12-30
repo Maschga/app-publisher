@@ -26,7 +26,7 @@ This repository builds EnergyHub21, a branded Android and iOS app based on the [
 
 Push the configuration to the default branch of your fork. Open **Actions → Release build → Run workflow**, choose Android, iOS or both, and follow the EAS build link in the job log. For Android, download the signed `.aab` from EAS once the build succeeds. Enable `auto_submit` when you want EAS to submit the build using your store credentials.
 
-Enable `upload_screenshots` to run the same screenshot workflow for the selected platforms after the builds succeed. With `auto_submit` enabled, the upload also waits for the EAS submissions to finish. Set up the [store upload credentials](#upload-screenshots-from-the-workflow) and prepare an editable iOS version for App Store screenshots.
+Enable both `auto_submit` and `upload_screenshots` to run the screenshot workflow after EAS successfully submits the builds for all selected platforms. Set up the [store upload credentials](#upload-screenshots-from-the-workflow) and prepare an editable iOS version for App Store screenshots.
 
 For iOS, set your bundle identifier, Apple Team ID and `EVCC_APP_CUSTOM_IOS_APP_GROUP` in `eas.json`. Register the App Group with your Apple Developer team, assign it to the app and its `.widget` App ID, and use provisioning profiles that include it. Set `submit.production.ios.ascAppId` for submission to your App Store Connect listing.
 
