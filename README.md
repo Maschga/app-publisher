@@ -54,24 +54,6 @@ Add the credentials for your selected store under **Settings → Secrets and var
 - [`custom-assets/evcc/start-evcc.sh`](custom-assets/evcc/start-evcc.sh) exports the demo's web UI branding, including custom CSS and logos. [`demo-names.json`](custom-assets/evcc/demo-names.json) maps demo labels to customized English and German strings.
 - To capture a different simulated evcc installation, add `custom-assets/evcc/demo.yaml` and, optionally, a SQLite backup named `demo.db` beside it. Include a charging plan, forecast, battery, and session and energy history that match the pinned date in the app's `scripts/store-screenshots/slides.mts`. Omit stored network settings so the capture can use port 7170.
 
-### Generate locally
-
-On a Mac with Google Chrome and evcc installed, check out the app revision from `screenshots.yml` and run these commands from its root. Use the Node version in the app's `.node-version`.
-
-```bash
-export EVCC_SCREENSHOTS_PUBLISHER=/absolute/path/to/app-publisher
-export EVCC_BIN="$(command -v evcc)"
-branding="$EVCC_SCREENSHOTS_PUBLISHER/custom-assets/evcc/start-evcc.sh"
-if [[ -f "$branding" ]]; then
-  source "$branding"
-fi
-npm ci
-npm run screenshots:capture
-npm run screenshots:render
-```
-
-The publisher checkout gets raw captures in `screenshots/raw` and store images in `screenshots/metadata`.
-
 ## Update the evcc app version
 
 You can keep the existing app revision for your first build. To upgrade, change `ref` in the **Check out evcc app** step of [`.github/workflows/build.yml`](.github/workflows/build.yml) to the full commit SHA of an `evcc-io/app` revision that supports the overrides in your profile. Keep `build.production.node` in `eas.json` aligned with `.node-version` at that revision.
